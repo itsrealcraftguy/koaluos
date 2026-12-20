@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KoaluOS – Ein System, das freundlich ist</title>
+<meta name="description" content="KoaluOS ist ein Desktop-System in Entwicklung. Erste Generation: Esperance.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='8' r='4' fill='%23789'/%3E%3Ccircle cx='19' cy='8' r='4' fill='%23789'/%3E%3Cellipse cx='12' cy='13' rx='8' ry='7.5' fill='%23abc'/%3E%3Cellipse cx='12' cy='14' rx='2.3' ry='3' fill='%23123'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#f4f1ea;--acc:#7fe0c8;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Cambria,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+body{background:#05080c;color:var(--ink);font:16px/1.55 var(--sans);overflow-x:hidden}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+body.nogl{background:linear-gradient(#1b2a44,#c9825a 55%,#0a1210)}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:1;background:linear-gradient(20deg,#04080cb8,#04080c66 30%,transparent 55%),radial-gradient(120% 90% at 50% 45%,transparent 55%,#000a)}
+.fx::after{content:"";position:absolute;inset:-50%;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(18px,4vw,48px);font:500 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase}
+header b{font:600 17px/1 var(--sans);letter-spacing:0;text-transform:none}
+main{position:relative;z-index:2}
+section{min-height:190vh;position:relative}
+.stick{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 clamp(18px,6vw,90px) 11vh}
+.copy{max-width:820px;text-shadow:0 2px 24px #0009;will-change:opacity,filter,transform}
+.lab{font:500 11px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--acc);margin-bottom:18px}
+h1,h2{font-family:var(--serif);font-weight:400;line-height:1.02;letter-spacing:-.015em}
+h1{font-size:clamp(46px,8vw,112px)}h2{font-size:clamp(38px,5.6vw,78px)}
+em{color:#ffd9a8}
+.copy p:not(.lab){margin-top:18px;max-width:440px;color:#e7e3dacc}
+.list{list-style:none;margin-top:22px;max-width:440px;font-size:14px}
+.list li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid #fff2}
+.list span{font:500 11px/1.9 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#ffffff8c;white-space:nowrap}
+.count{position:absolute;right:clamp(18px,6vw,90px);bottom:11vh;font:300 clamp(80px,14vw,200px)/.9 var(--serif);font-variant-numeric:tabular-nums;text-align:right}
+.count small{display:block;font:500 11px/2 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px;max-width:880px}
+.card{padding:22px;border-radius:20px;background:linear-gradient(160deg,#ffffff1f,#ffffff08);border:1px solid #ffffff2e;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);text-shadow:none}
+.card i{font:500 11px/1 var(--mono);color:var(--acc);font-style:normal;letter-spacing:.2em}
+.card h3{font:400 26px/1.15 var(--serif);margin:14px 0 8px}
+.card p{font-size:13.5px;color:#e7e3dab3}
+nav.dots{position:fixed;z-index:3;right:18px;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:10px}
+nav.dots button{width:9px;height:9px;border-radius:9px;border:1px solid #fff9;background:none;cursor:pointer;transition:height .5s,background .5s}
+nav.dots button[aria-current=true]{height:28px;background:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+#load{position:fixed;inset:0;z-index:9;background:#05080c;display:grid;place-items:center;font:300 64px/1 var(--serif);transition:opacity .9s ease,visibility .9s}
+#load.done{opacity:0;visibility:hidden}
+#cur{position:fixed;z-index:8;left:0;top:0;width:34px;height:34px;margin:-17px;border:1px solid #fffa;border-radius:50%;pointer-events:none;display:none}
+@media(pointer:fine){#cur{display:block}}
+@media(max-width:760px){.cards{grid-template-columns:1fr;gap:8px}.card{padding:14px 16px}.card h3{font-size:19px;margin:6px 0 2px}.count{top:14vh;bottom:auto}nav.dots{display:none}}
+</style>
+</head>
+<body>
+<div id="load" role="status">0</div>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="fx" aria-hidden="true"></div>
+<div id="cur" aria-hidden="true"></div>
+<header><b>KoaluOS</b><span>Esperance · in Entwicklung</span></header>
+<nav class="dots" aria-label="Kapitel"></nav>
+<main>
+<section><div class="stick"><div class="copy"><p class="lab">01 / 05 — KoaluOS</p><h1>Ein System,<br>das <em>freundlich</em> ist.</h1><p>Ein Desktop mit eigenem Gesicht. Scroll, um hineinzufliegen.</p></div></div></section>
+<section><div class="stick"><div class="copy"><p class="lab">02 / 05 — Oberfläche</p><h2>Fenster aus Glas,<br><em>nichts</em> im Weg.</h2><p>Dock, Fenster und Dateien, ruhig und klar. Der erste Prototyp läuft schon im Browser.</p></div></div></section>
+<section><div class="stick"><div class="copy"><p class="lab">03 / 05 — Geplant</p><h2>Was es <em>können soll.</em></h2><ul class="list"><li>Windows-Programme per Doppelklick<span>geplant</span></li><li>Kip, der Helfer im System<span>geplant</span></li><li>Eigene Oberfläche auf Linux<span>geplant</span></li><li>Wiederherstellung eingebaut<span>im Prototyp</span></li></ul></div></div></section>
+<section id="koala"><div class="stick"><div class="copy"><p class="lab">04 / 05 — Koalu</p><h2>Viele Punkte,<br><em>ein Gesicht.</em></h2></div><div class="count" aria-label="26 Apps im Prototyp"><span aria-hidden="true">00</span><small>Apps im Prototyp</small></div></div></section>
+<section><div class="stick"><div class="copy" style="max-width:900px"><p class="lab">05 / 05 — Weg</p><h2>Schritt für <em>Schritt.</em></h2><div class="cards"><article class="card"><i>JETZT</i><h3>Prototyp</h3><p>Die Bedienung entsteht und wird im Browser ausprobiert.</p></article><article class="card"><i>DANACH</i><h3>Testsystem</h3><p>Ein erstes bootbares Abbild zum Ausprobieren.</p></article><article class="card"><i>ZIEL</i><h3>Jeden Tag</h3><p>Ein System, mit dem man wirklich arbeiten kann.</p></article></div><p>Noch gibt es keinen Download und keinen Termin.</p></div></div></section>
+</main>
+<script>
+/* Text, Kapitel und Tastatur laufen auch ohne WebGL */
+(()=>{const S=[...document.querySelectorAll('section')],C=S.map(s=>s.querySelector('.copy')),nav=document.querySelector('.dots'),cur=document.getElementById('cur'),num=document.querySelector('.count span'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const top=i=>S[i].offsetTop+(i?(S[i].offsetHeight-innerHeight)*.45:0),go=i=>scrollTo({top:top(Math.max(0,Math.min(S.length-1,i))),behavior:calm?'auto':'smooth'});
+S.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Kapitel '+(i+1));b.onclick=()=>go(i);nav.append(b)});
+const now=()=>S.reduce((a,s,i)=>scrollY+innerHeight*.5>=s.offsetTop?i:a,0);
+addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}[e.key];if(!d||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();go(now()+d)});
+const text=()=>{const n=now();[...nav.children].forEach((b,i)=>b.setAttribute('aria-current',i==n));
+ S.forEach((s,i)=>{const t=(scrollY-s.offsetTop)/(s.offsetHeight-innerHeight),in_=i?Math.min(1,Math.max(0,(t+.35)/.45)):1,out=i<S.length-1?Math.min(1,Math.max(0,(t-.72)/.34)):0,v=in_*(1-out);C[i].style.opacity=v;C[i].style.filter=calm||v>.99?'none':`blur(${(1-v)*14}px)`;C[i].style.transform=calm?'none':`translateY(${(1-in_)*40-out*40}px)`;
+  if(s.id=='koala'){const k=Math.min(1,Math.max(0,(t+.1)/.5));num.textContent=String(Math.round(26*k)).padStart(2,'0');num.parentElement.style.opacity=v}})};
+addEventListener('scroll',text,{passive:true});addEventListener('resize',text);text();
+let mx=-99,my=-99,x=mx,y=my;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});(function f(){x+=(mx-x)*.18;y+=(my-y)*.18;cur.style.transform=`translate(${x}px,${y}px)`;requestAnimationFrame(f)})();
+setTimeout(()=>document.getElementById('load').classList.add('done'),6000)})();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+/* Die Welt: Morgen über Eukalyptushügeln, Glasfenster, Nacht mit Koala aus Punkten. Alles im Code erzeugt. */
+const load=document.getElementById('load'),done=()=>{load.textContent='100';load.classList.add('done')},fail=()=>{document.body.classList.add('nogl');done()};
+try{
+const THREE=await import('three');load.textContent='40';
+const {EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js'),{RenderPass}=await import('three/addons/postprocessing/RenderPass.js'),{UnrealBloomPass}=await import('three/addons/postprocessing/UnrealBloomPass.js'),{OutputPass}=await import('three/addons/postprocessing/OutputPass.js'),{RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');load.textContent='75';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,small=innerWidth<760;
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1.75));R.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(52,1,.1,900);
+const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+scene.fog=new THREE.FogExp2(0xc99478,.011);
+const col=h=>new THREE.Color(h),DAY=[col(0x35507c),col(0xf2a76b),col(0xc99478)],NIGHT=[col(0x02040a),col(0x0b1c2c),col(0x060c14)];
+/* Himmel */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(600,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:DAY[0].clone()},b:{value:DAY[1].clone()},s:{value:1}},vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 a,b;uniform float s;varying vec3 p;void main(){vec3 c=mix(b,a,smoothstep(-.02,.45,p.y));float d=max(dot(p,normalize(vec3(.25,.09,-1.))),0.);c+=s*(vec3(1.,.72,.4)*pow(d,900.)*3.+vec3(1.,.55,.3)*pow(d,14.)*.35);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
+scene.add(sky);
+const hemi=new THREE.HemisphereLight(0xffd9b8,0x14241c,1.1),sun=new THREE.DirectionalLight(0xffc28a,2.4);sun.position.set(30,20,-80);scene.add(hemi,sun);
+/* Hügel */
+const hill=(x,z)=>{const valley=Math.min(1,Math.abs(x)/34);return -7+valley*valley*(9+5*Math.sin(x*.07+z*.031)+3*Math.sin(z*.09-x*.02))+Math.sin(x*.21)*Math.sin(z*.17)*.7};
+const gg=new THREE.PlaneGeometry(240,420,120,200);gg.rotateX(-Math.PI/2);gg.translate(0,0,-150);
+const gp=gg.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,hill(gp.getX(i),gp.getZ(i)));gg.computeVertexNormals();
+scene.add(new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0x2c4a3a,roughness:.95,flatShading:true,envMapIntensity:.15})));
+/* Eukalyptus */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const N=small?420:1100,trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.16,3,5),new THREE.MeshStandardMaterial({color:0xb9a58e,roughness:1,envMapIntensity:.15}),N),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.8,0),new THREE.MeshStandardMaterial({color:0x4d7a66,roughness:.9,flatShading:true,envMapIntensity:.2}),N*3),o=new THREE.Object3D();
+for(let i=0;i<N;i++){let x=(rnd()-.5)*150;x+=x<0?-7:7;const z=40-rnd()*330,s=.6+rnd()*1.1,y=hill(x,z);o.position.set(x,y+1.4*s,z);o.scale.setScalar(s);o.rotation.set(0,rnd()*6,(rnd()-.5)*.14);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
+ for(let k=0;k<3;k++){o.position.set(x+(rnd()-.5)*s*1.5,y+(2.6+k*.55)*s,z+(rnd()-.5)*s*1.5);o.scale.set(s*(.7+rnd()*.5),s*(.5+rnd()*.3),s*(.7+rnd()*.5));o.rotation.set(rnd(),rnd()*6,rnd());o.updateMatrix();crown.setMatrixAt(i*3+k,o.matrix)}}
+scene.add(trunk,crown);
+/* Fenster aus Glas, Inhalt gezeichnet */
+const paint=kind=>{const c=document.createElement('canvas');c.width=1024;c.height=640;const x=c.getContext('2d'),box=(a,b,w,h,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+ box(0,0,1024,640,38,'rgba(244,247,250,.9)');box(16,16,240,608,28,'rgba(210,228,238,.95)');['#ff5f57','#febc2e','#28c840'].forEach((f,i)=>box(40+i*34,40,22,22,11,f));
+ for(let i=0;i<7;i++)box(40,100+i*52,i==1?190:130+i*9%50,i==1?38:16,10,i==1?'#1f9a8c':'#9db3c0');box(290,40,220,30,10,'#24323c');
+ if(kind==0)for(let i=0;i<10;i++){const a=300+i%4*178,b=120+(i/4|0)*170;box(a+20,b,108,84,14,i%3?'#63bdf0':'#8fd0f5');box(a+26,b+102,96,14,7,'#8796a2')}
+ if(kind==1)for(let i=0;i<7;i++){box(300,110+i*72,46,46,23,`hsl(${i*53%360} 55% 62%)`);box(364,116+i*72,200+i*37%180,14,7,'#34454f');box(364,142+i*72,420+i*53%200,12,6,'#a8b6c0')}
+ if(kind==2){for(let i=0;i<35;i++)box(290+i%7*101,110+(i/7|0)*100,92,90,12,'rgba(150,170,185,.18)');[[1,0],[4,1],[2,2],[5,3],[0,4]].forEach(([a,b],i)=>box(298+a*101,150+b*100,76,26,8,['#ff8a70','#63d68a','#ffc04d','#7cb8ff','#c79bf0'][i]))}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const wins=[[0,-6.5,2.2,-62,.42],[1,6.5,3.6,-78,-.46],[2,-3.5,5.4,-97,.2]].map(([k,x,y,z,ry])=>{const g=new THREE.Group(),face=new THREE.Mesh(new THREE.PlaneGeometry(9.6,6),new THREE.MeshBasicMaterial({map:paint(k),transparent:true,fog:false,color:0xd8d8d8}));
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(10.1,6.5,.3),new THREE.MeshPhysicalMaterial({transmission:small?0:.9,transparent:true,opacity:small?.25:1,roughness:.3,thickness:1.2,ior:1.4,color:0xdff4ff}));face.position.z=.18;g.add(glass,face);g.position.set(x,y,z);g.rotation.y=ry;g.userData.y=y;scene.add(g);return g});
+/* Koala aus Punkten */
+const P=small?7000:20000,to=new Float32Array(P*3),from=new Float32Array(P*3),pc=new Float32Array(P*3);
+{const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d'),el=(a,b,rx,ry,f)=>{x.fillStyle=f;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()};
+ for(const d of[-1,1]){el(200+d*128,120,72,72,'#7f9bb0');el(200+d*132,122,42,42,'#e9b9a6')}
+ el(200,215,140,122,'#b9ccd8');el(200,268,82,58,'#e4eef2');for(const d of[-1,1]){el(200+d*68,192,19,22,'#0b1116');el(200+d*68+6,184,6,6,'#ffffff')}el(200,235,38,56,'#22323c');el(188,212,9,15,'#5d7886');
+ const px=x.getImageData(0,0,400,400).data,hit=[];for(let j=0;j<400;j+=2)for(let i=0;i<400;i+=2)if(px[(j*400+i)*4+3]>200)hit.push([i,j]);
+ for(let k=0;k<P;k++){const[i,j]=hit[rnd()*hit.length|0],n=(j*400+i)*4,C=new THREE.Color().setRGB(px[n]/255,px[n+1]/255,px[n+2]/255,THREE.SRGBColorSpace),dx=(i-200)/140,dy=(j-215)/122,dome=Math.sqrt(Math.max(0,1-dx*dx-dy*dy))*2.4;
+  to.set([(i-200)/34+(rnd()-.5)*.05,(215-j)/34+(rnd()-.5)*.05,dome+(rnd()-.5)*.1],k*3);from.set([(rnd()-.5)*46,(rnd()-.5)*30,(rnd()-.5)*30],k*3);pc.set([C.r,C.g,C.b],k*3)}}
+const kg=new THREE.BufferGeometry(),kp=new Float32Array(from);kg.setAttribute('position',new THREE.BufferAttribute(kp,3));kg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+const koala=new THREE.Points(kg,new THREE.PointsMaterial({size:small?.11:.082,vertexColors:true,transparent:true,depthWrite:false,fog:false}));koala.position.set(0,16,-190);koala.frustumCulled=false;scene.add(koala);
+/* Sterne */
+const sg=new THREE.BufferGeometry(),sp=new Float32Array(1500*3);for(let i=0;i<1500;i++){const u=rnd(),v=rnd()*6.283,r=Math.sqrt(1-u*u);sp.set([r*Math.cos(v)*500,u*500,r*Math.sin(v)*500],i*3)}sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xcfe4ff,size:1.3,sizeAttenuation:false,transparent:true,opacity:0,fog:false}));scene.add(stars);
+/* Kamerapfad: ein Halt pro Kapitel */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const path=new THREE.CatmullRomCurve3([V(0,3.5,34),V(1,3,-44),V(-1,5,-84),V(1.5,14,-171),V(0,34,-150)],false,'centripetal'),look=new THREE.CatmullRomCurve3([V(0,6,-40),V(0,2.5,-72),V(-1,6,-125),V(0,15.5,-190),V(0,18,-230)],false,'centripetal');
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.35,.6,.86);if(!small)comp.addPass(bloom);comp.addPass(new OutputPass());
+const S=[...document.querySelectorAll('section')];
+/* Fortschritt 0..4: in jedem Kapitel kurz ruhen, dazwischen fliegen */
+const stops=()=>S.map((s,i)=>i?s.offsetTop+(s.offsetHeight-innerHeight)*.45:0);
+let T=stops();const prog=()=>{const y=scrollY;let i=0;while(i<T.length-2&&y>T[i+1])i++;const t=Math.min(1,Math.max(0,(y-T[i])/(T[i+1]-T[i])));return i+t*t*(3-2*t)};
+const size=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);comp.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?70:52;cam.updateProjectionMatrix();T=stops()};addEventListener('resize',size);size();
+let p=prog(),mx=0,my=0,last=performance.now();addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+const tmp=V(0,0,0),night=new THREE.Color();let intro=calm?0:1;
+R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;p=calm?prog():p+(prog()-p)*(1-Math.exp(-dt*4.5));intro*=Math.exp(-dt*1.6);
+ const u=p/4;path.getPoint(u,cam.position);look.getPoint(u,tmp);cam.position.z+=intro*22;cam.position.y+=intro*9;
+ if(!calm){cam.position.x+=mx*1.6;cam.position.y-=my*1}cam.lookAt(tmp);if(innerWidth>900&&p>2.4&&p<3.6)cam.rotateY(.17*Math.max(0,1-Math.abs(p-3)/.6));
+ const n=Math.min(1,Math.max(0,(p-2.1)/.75));sky.material.uniforms.a.value.lerpColors(DAY[0],NIGHT[0],n);sky.material.uniforms.b.value.lerpColors(DAY[1],NIGHT[1],n);sky.material.uniforms.s.value=1-n;night.lerpColors(DAY[2],NIGHT[2],n);scene.fog.color.copy(night);hemi.intensity=1.1-n*.8;sun.intensity=2.4-n*2;stars.material.opacity=n;sky.position.copy(cam.position);stars.position.copy(cam.position);
+ wins.forEach((w,i)=>{if(!calm)w.position.y=w.userData.y+Math.sin(t*.6+i*2)*.25;w.visible=p<2.55});
+ const form=Math.min(1,Math.max(0,(p-2.25)/.7)),e=1-(1-form)**3;koala.visible=form>0&&p<3.85;koala.material.opacity=Math.min(1,form*2)*Math.min(1,(3.85-p)/.5);
+ if(koala.visible){for(let i=0;i<P*3;i++)kp[i]=from[i]+(to[i]-from[i])*e;kg.attributes.position.needsUpdate=true;koala.rotation.y=calm?0:Math.sin(t*.35)*.22+mx*.5}
+ comp.render()});
+done();
+}catch(err){console.error(err);fail()}
+</script>
+</body>
+</html>
